@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChatzUp App</title>
+    <!-- 1. Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. Google Font (Inter) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- 3. Custom Styles -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* bg-slate-900 */
+            color: #e2e8f0; /* text-slate-200 */
+        }
+        html {
+            scroll-behavior: smooth;
+        }
+        /* Custom scrollbar for chat */
+        #message-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        #message-container::-webkit-scrollbar-track {
+            background: #1e293b; /* bg-slate-800 */
+        }
+        #message-container::-webkit-scrollbar-thumb {
+            background: #4f46e5; /* bg-indigo-600 */
+            border-radius: 3px;
+        }
+        /* Spinner for loading */
+        .spinner {
+            width: 24px;
+            height: 24px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #ffffff;
+            animation: spin 1s ease-in-out infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        /* Custom message box for no-alert() rule */
+        #message-box {
+            transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Container -->
+    <div class="container mx-auto max-w-2xl min-h-screen p-4 flex flex-col">
+
+        <!-- Header -->
+        <header class="text-center p-4">
+            <h1 class="text-4xl font-bold">
+                <span class="bg-gradient-to-r from-purple-500 to-indigo-500 bg-clip-text text-transparent">ChatzUp</span>
+            </h1>
+        </header>
+
+        <!-- Login Section (Visible by default) -->
+        <section id="login-section" class="flex-grow flex flex-col items-center justify-center bg-slate-800/50 p-8 rounded-2xl shadow-xl">
+            <h2 class="text-2xl font-semibold text-white mb-4">Welcome to ChatzUp</h2>
+            <p class="text-slate-300 mb-8 text-center">Connect your Web3 wallet to create your account and start chatting.</p>
+            <button id="connect-wallet-btn" class="px-8 py-4 font-semibold bg-indigo-600 text-white rounded-full shadow-lg transition-all duration-300 hover:bg-indigo-700 hover:shadow-indigo-500/30 flex items-center gap-3">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a2.25 2.25 0 01-2.25 2.25H15a3 3 0 11-6 0H5.25A2.25 2.25 0 013 12m18 0v-2.25A2.25 2.25 0 0018.75 7.5H5.25A2.25 2.25 0 003 9.75v2.25m18 0v-2.25A2.25 2.25 0 0018.75 7.5H5.25A2.25 2.25 0 003 9.75v2.25M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                Connect Web3 Wallet
+            </button>
+        </section>
+
+        <!-- Main App Section (Hidden by default) -->
+        <section id="app-section" class="hidden flex-grow flex flex-col bg-slate-800/50 rounded-2xl shadow-xl overflow-hidden">
+            
+            <!-- App Header -->
+            <div class="flex flex-col sm:flex-row justify-between items-center p-4 border-b border-slate-700">
+                <div>
+                    <span class="text-xs text-slate-400">Connected as:</span>
+                    <p id="wallet-address" class="text-sm font-medium text-indigo-300"></p>
+                </div>
+                <div class="text-center sm:text-right mt-2 sm:mt-0">
+                    <span class="text-xs text-slate-400">Mock Balance:</span>
+                    <p class="text-lg font-bold text-white">140.8 $CHZ</p>
+                </div>
+            </div>
+
+            <!-- Tab Buttons -->
+            <div class="flex border-b border-slate-700">
+                <button data-tab="chat" class="tab-btn flex-1 p-4 font-semibold text-white bg-indigo-600">Chat</button>
+                <button data-tab="ai" class="tab-btn flex-1 p-4 font-semibold text-slate-300 hover:bg-slate-700/50">AI Helper</button>
+                <button data-tab="wallet" class="tab-btn flex-1 p-4 font-semibold text-slate-300 hover:bg-slate-700/50">Wallet</button>
+            </div>
+
+            <!-- Tab Content -->
+            <div class="flex-grow p-4 overflow-y-auto">
+                
+                <!-- Chat Content -->
+                <div id="chat-content" class="tab-content h-full flex flex-col">
+                    <div id="message-container" class="flex-grow space-y-4 overflow-y-auto p-4 h-[400px]">
+                        <!-- Messages will be injected here -->
+                    </div>
+                    <form id="chat-form" class="flex gap-3 pt-4 border-t border-slate-700">
+                        <input id="chat-input" type="text" placeholder="Type your message..." class="flex-grow px-4 py-3 bg-slate-700 border border-slate-600 rounded-full text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                        <button type="submit" class="p-3 bg-indigo-600 text-white rounded-full hover:bg-indigo-700">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.875L5.999 12zm0 0h7.5" />
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- AI Content -->
+                <div id="ai-content" class="tab-content hidden h-full flex flex-col">
+                    <form id="ai-form" class="flex flex-col gap-3">
+                        <label for="ai-prompt" class="font-medium text-slate-300">Ask the ChatzUp AI:</label>
+                        <textarea id="ai-prompt" rows="4" placeholder="e.g., Explain 'Engage-to-Earn' in simple terms..." class="w-full px-4 py-3 bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                        <button type="submit" class="px-6 py-3 font-semibold bg-indigo-600 text-white rounded-full hover:bg-indigo-700 flex items-center justify-center gap-3">
+                            <div id="ai-spinner" class="spinner hidden"></div>
+                            <span id="ai-btn-text">Get AI Response</span>
+                        </button>
+                    </form>
+                    <div class="mt-4 pt-4 border-t border-slate-700">
+                        <h3 class="font-semibold text-white mb-2">AI Response:</h3>
+                        <div id="ai-response" class="p-4 bg-slate-900 rounded-lg text-slate-300 min-h-[100px] whitespace-pre-wrap">...</div>
+                    </div>
+                </div>
+
+                <!-- Wallet/Withdraw Content -->
+                <div id="wallet-content" class="tab-content hidden h-full">
+                    <h2 class="text-xl font-semibold text-white mb-4">Withdraw Earnings</h2>
+                    <p class="text-slate-300 mb-6">This is a demonstration of the withdrawal function. No real funds will be moved.</p>
+                    <form id="wallet-form" class="space-y-4">
+                        <div>
+                            <label for="withdraw-amount" class="block text-sm font-medium text-slate-300">Amount ($CHZ)</label>
+                            <input id="withdraw-amount" type="number" step="0.1" placeholder="10.0" class="w-full mt-1 px-4 py-3 bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                        </div>
+                        <button type="submit" class="w-full px-6 py-3 font-semibold bg-indigo-600 text-white rounded-full hover:bg-indigo-700">
+                            Initiate Withdrawal
+                        </button>
+                    </form>
+                    <div id="withdraw-message" class="mt-4 p-4 rounded-lg text-center hidden"></div>
+                </div>
+
+            </div>
+        </section>
+    </div>
+
+    <!-- Custom Message Box (replaces alert()) -->
+    <div id="message-box" class="fixed top-5 right-5 p-4 max-w-sm bg-red-600 text-white rounded-lg shadow-lg opacity-0 transform -translate-y-10 z-50">
+        <span id="message-text"></span>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        // 1. Import Firebase modules
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, 
+            signInAnonymously, 
+            signInWithCustomToken,
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            doc, 
+            setDoc, 
+            addDoc, 
+            collection, 
+            query, 
+            onSnapshot, 
+            Timestamp,
+            setLogLevel
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // 2. DOM Element References
+        const loginSection = document.getElementById('login-section');
+        const appSection = document.getElementById('app-section');
+        const connectWalletBtn = document.getElementById('connect-wallet-btn');
+        const walletAddressEl = document.getElementById('wallet-address');
+        const tabButtons = document.querySelectorAll('.tab-btn');
+        const tabContents = document.querySelectorAll('.tab-content');
+        const messageBox = document.getElementById('message-box');
+        const messageText = document.getElementById('message-text');
+
+        // Chat elements
+        const chatForm = document.getElementById('chat-form');
+        const chatInput = document.getElementById('chat-input');
+        const messageContainer = document.getElementById('message-container');
+
+        // AI elements
+        const aiForm = document.getElementById('ai-form');
+        const aiPrompt = document.getElementById('ai-prompt');
+        const aiResponse = document.getElementById('ai-response');
+        const aiSpinner = document.getElementById('ai-spinner');
+        const aiBtnText = document.getElementById('ai-btn-text');
+
+        // Wallet elements
+        const walletForm = document.getElementById('wallet-form');
+        const withdrawAmount = document.getElementById('withdraw-amount');
+        const withdrawMessage = document.getElementById('withdraw-message');
+
+        // 3. Global Variables
+        let db, auth;
+        let userId;
+        let userWalletAddress;
+
+        // Get Firebase config and App ID from (provided) global variables
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // 4. Utility Functions
+        
+        /**
+         * Shows a custom message box instead of alert()
+         * @param {string} message - The message to display
+         * @param {boolean} [isError=true] - True for red (error), false for green (success)
+         */
+        function showMessageBox(message, isError = true) {
+            messageText.textContent = message;
+            messageBox.className = `fixed top-5 right-5 p-4 max-w-sm text-white rounded-lg shadow-lg opacity-0 transform -translate-y-10 z-50 ${isError ? 'bg-red-600' : 'bg-green-600'}`;
+            
+            // Animate in
+            setTimeout(() => {
+                messageBox.classList.remove('opacity-0', '-translate-y-10');
+                messageBox.classList.add('opacity-100', 'translate-y-0');
+            }, 100);
+
+            // Animate out
+            setTimeout(() => {
+                messageBox.classList.remove('opacity-100', 'translate-y-0');
+                messageBox.classList.add('opacity-0', '-translate-y-10');
+            }, 3000);
+        }
+
+        /**
+         * Formats a wallet address to 0x123...456
+         * @param {string} address - The full wallet address
+         */
+        function formatWalletAddress(address) {
+            if (!address) return '';
+            return `${address.substring(0, 6)}...${address.substring(address.length - 4)}`;
+        }
+
+        // 5. Core App Logic
+
+        /**
+         * Initialize Firebase and Auth
+         */
+        async function initFirebase() {
+            try {
+                setLogLevel('Debug'); // Enable debug logging for Firestore
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                // Sign in with the provided token, or anonymously if no token is available
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                userId = auth.currentUser.uid;
+                
+                // Map wallet address to Firebase User ID in a public collection
+                // This allows other users to find this user's wallet address
+                const walletDocRef = doc(db, 'artifacts', appId, 'public', 'wallets', userWalletAddress);
+                await setDoc(walletDocRef, { userId: userId, lastLogin: Timestamp.now() });
+
+                // Start listening for chat messages
+                initChatListener();
+
+            } catch (error) {
+                console.error("Firebase Init Error:", error);
+                showMessageBox(`Firebase Error: ${error.message}`);
+            }
+        }
+
+        /**
+         * Web3 Wallet Connection
+         */
+        connectWalletBtn.addEventListener('click', async () => {
+            if (typeof window.ethereum === 'undefined') {
+                showMessageBox('MetaMask is not installed. Please install it to use this app.');
+                return;
+            }
+
+            try {
+                const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                userWalletAddress = accounts[0];
+                
+                if (userWalletAddress) {
+                    // Update UI
+                    walletAddressEl.textContent = formatWalletAddress(userWalletAddress);
+                    loginSection.classList.add('hidden');
+                    appSection.classList.remove('hidden');
+                    appSection.classList.add('flex');
+
+                    // Initialize Firebase *after* getting wallet
+                    await initFirebase();
+                }
+            } catch (error) {
+                console.error("Wallet Connection Error:", error);
+                showMessageBox(`Wallet Error: ${error.message}`);
+            }
+        });
+
+        /**
+         * Tab Switching Logic
+         */
+        tabButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const tab = button.dataset.tab;
+
+                // Update button styles
+                tabButtons.forEach(btn => {
+                    btn.classList.remove('bg-indigo-600', 'text-white');
+                    btn.classList.add('text-slate-300', 'hover:bg-slate-700/50');
+                });
+                button.classList.add('bg-indigo-600', 'text-white');
+                button.classList.remove('text-slate-300', 'hover:bg-slate-700/50');
+
+                // Show/hide content
+                tabContents.forEach(content => {
+                    if (content.id === `${tab}-content`) {
+                        content.classList.remove('hidden');
+                        if (tab === 'chat') content.classList.add('flex', 'flex-col');
+                    } else {
+                        content.classList.add('hidden');
+                        content.classList.remove('flex', 'flex-col');
+                    }
+                });
+            });
+        });
+
+        // 6. Chat Function (Firestore)
+
+        /**
+         * Renders messages to the chat window
+         * @param {Array} messages - Array of message objects from Firestore
+         */
+        function renderMessages(messages) {
+            messageContainer.innerHTML = ''; // Clear existing messages
+            messages.forEach(msg => {
+                const isSender = msg.userId === userId;
+                const msgWrapper = document.createElement('div');
+                msgWrapper.className = `flex ${isSender ? 'justify-end' : 'justify-start'}`;
+                
+                const msgBubble = document.createElement('div');
+                msgBubble.className = `p-3 rounded-2xl max-w-xs sm:max-w-md ${isSender ? 'bg-indigo-600 text-white rounded-br-none' : 'bg-slate-700 text-slate-200 rounded-bl-none'}`;
+                
+                const senderEl = document.createElement('p');
+                senderEl.className = `text-xs font-bold mb-1 ${isSender ? 'text-indigo-200' : 'text-purple-300'}`;
+                senderEl.textContent = formatWalletAddress(msg.walletAddress);
+
+                const textEl = document.createElement('p');
+                textEl.textContent = msg.text;
+                textEl.className = 'whitespace-pre-wrap break-words';
+                
+                msgBubble.appendChild(senderEl);
+                msgBubble.appendChild(textEl);
+                msgWrapper.appendChild(msgBubble);
+                messageContainer.appendChild(msgWrapper);
+            });
+            // Scroll to bottom
+            messageContainer.scrollTop = messageContainer.scrollHeight;
+        }
+
+        /**
+         * Sets up the real-time listener for chat messages
+         */
+        function initChatListener() {
+            if (!db) return; // Wait for Firebase to be initialized
+
+            const messagesCol = collection(db, 'artifacts', appId, 'public', 'data', 'messages');
+            const q = query(messagesCol); // No orderBy, as per instructions
+
+            onSnapshot(q, (snapshot) => {
+                let messages = [];
+                snapshot.docChanges().forEach((change) => {
+                    if (change.type === "added") {
+                        messages.push({ id: change.doc.id, ...change.doc.data() });
+                    }
+                });
+
+                // Sort client-side since we are not using orderBy
+                messages.sort((a, b) => {
+                    const timeA = a.timestamp ? a.timestamp.toMillis() : 0;
+                    const timeB = b.timestamp ? b.timestamp.toMillis() : 0;
+                    return timeA - timeB;
+                });
+
+                renderMessages(messages);
+
+            }, (error) => {
+                console.error("Chat Snapshot Error:", error);
+                showMessageBox(`Chat Error: ${error.message}`);
+            });
+        }
+
+        /**
+         * Handles sending a new chat message
+         */
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const messageText = chatInput.value.trim();
+            if (!messageText) return;
+
+            if (!db || !userId || !userWalletAddress) {
+                showMessageBox('Not connected. Please refresh and reconnect wallet.');
+                return;
+            }
+
+            try {
+                const messagesCol = collection(db, 'artifacts', appId, 'public', 'data', 'messages');
